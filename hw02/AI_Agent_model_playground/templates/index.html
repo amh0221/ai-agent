@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Claude 모델 비교 콘솔</title>
+<style>
+  :root {
+    --bg: #14161a;
+    --panel: #1c1f26;
+    --panel-2: #22262e;
+    --line: #2c313a;
+    --text: #e7e9ec;
+    --muted: #8b93a1;
+    --accent-haiku: #4fd1c5;
+    --accent-sonnet: #a78bfa;
+    --accent-opus: #f0a868;
+    --accent-default: #6ea8fe;
+    --mono: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    --sans: -apple-system, "Pretendard", "Apple SD Gothic Neo", "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    padding: 28px 32px 60px;
+  }
+  h1 {
+    font-size: 20px;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+    margin: 0 0 4px;
+  }
+  .subtitle {
+    color: var(--muted);
+    font-size: 13px;
+    margin: 0 0 24px;
+  }
+  .layout {
+    display: grid;
+    grid-template-columns: 300px 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 16px;
+  }
+  .runs-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .run-row {
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    position: relative;
+  }
+  .run-row select, .run-row input[type="number"] {
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 6px 8px;
+    font-size: 13px;
+    font-family: var(--sans);
+  }
+  .run-row .temp-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .run-row .temp-row input[type="range"] { flex: 1; }
+  .run-row .remove-btn {
+    position: absolute;
+    top: 8px; right: 8px;
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 14px;
+    line-height: 1;
+  }
+  .run-row .remove-btn:hover { color: #f87171; }
+  button.add-run {
+    width: 100%;
+    background: var(--panel-2);
+    border: 1px dashed var(--line);
+    color: var(--muted);
+    border-radius: 8px;
+    padding: 8px;
+    cursor: pointer;
+    font-size: 13px;
+  }
+  button.add-run:hover { color: var(--text); border-color: var(--accent-default); }
+  textarea {
+    width: 100%;
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 13px;
+    font-family: var(--sans);
+    resize: vertical;
+    min-height: 70px;
+    margin-top: 14px;
+  }
+  .action-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  button.primary {
+    flex: 1;
+    background: var(--accent-default);
+    color: #0d1117;
+    border: none;
+    border-radius: 8px;
+    padding: 10px;
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 13px;
+  }
+  button.primary:disabled { opacity: 0.5; cursor: not-allowed; }
+  button.ghost {
+    background: none;
+    border: 1px solid var(--line);
+    color: var(--muted);
+    border-radius: 8px;
+    padding: 10px 12px;
+    cursor: pointer;
+    font-size: 13px;
+  }
+  button.ghost:hover { color: var(--text); }
+
+  .panels {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 14px;
+  }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    min-height: 220px;
+  }
+  .panel-head {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+  }
+  .panel-title {
+    font-weight: 650;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .panel-badge {
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 11px;
+  }
+  .panel-body {
+    padding: 14px;
+    font-size: 13.5px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    flex: 1;
+    overflow-y: auto;
+    max-height: 420px;
+  }
+  .panel-body.empty { color: var(--muted); font-style: italic; }
+  .panel-foot {
+    border-top: 1px solid var(--line);
+    padding: 8px 14px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .panel-foot .err { color: #f87171; }
+
+  .stats-section { margin-top: 26px; }
+  .stats-section h2 {
+    font-size: 14px;
+    color: var(--muted);
+    font-weight: 600;
+    margin: 0 0 10px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+    font-family: var(--mono);
+  }
+  th, td {
+    text-align: left;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--line);
+  }
+  th { color: var(--muted); font-weight: 500; }
+  .cursor { display: inline-block; width: 6px; height: 13px; background: var(--accent-default); vertical-align: text-bottom; animation: blink 1s step-start infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+</style>
+</head>
+<body>
+
+  <h1>Claude 모델 비교 콘솔</h1>
+  <p class="subtitle">같은 질문을 여러 모델 · temperature 조합에 동시에 보내 응답, 속도, 비용을 비교합니다.</p>
+
+  <div class="layout">
+    <!-- 왼쪽: 비교할 run 구성 패널 -->
+    <div class="card">
+      <div class="runs-list" id="runsList"></div>
+      <button class="add-run" id="addRunBtn">+ 비교 항목 추가</button>
+
+      <textarea id="messageInput" placeholder="모든 항목에 동일하게 보낼 질문을 입력하세요..."></textarea>
+
+      <div class="action-row">
+        <button class="primary" id="sendBtn">비교 실행</button>
+        <button class="ghost" id="resetBtn">초기화</button>
+      </div>
+    </div>
+
+    <!-- 오른쪽: run별 응답 패널 + 통계 -->
+    <div>
+      <div class="panels" id="panels"></div>
+
+      <div class="stats-section">
+        <h2>모델별 누적 통계</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>모델</th>
+              <th>호출 수</th>
+              <th>평균 응답시간</th>
+              <th>평균 토큰</th>
+              <th>입력 토큰 합</th>
+              <th>출력 토큰 합</th>
+              <th>누적 예상 비용</th>
+            </tr>
+          </thead>
+          <tbody id="statsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+<script>
+const MODELS = {{ models | tojson }};
+const MODEL_KEYS = Object.keys(MODELS);
+const ACCENTS = { haiku: "var(--accent-haiku)", sonnet: "var(--accent-sonnet)", opus: "var(--accent-opus)" };
+
+// 세션마다 대화 맥락을 구분하기 위한 식별자 (탭을 새로고침해도 유지되도록 sessionStorage 사용)
+let sessionId = sessionStorage.getItem("compare_session_id");
+if (!sessionId) {
+  sessionId = crypto.randomUUID();
+  sessionStorage.setItem("compare_session_id", sessionId);
+}
+
+let runIdCounter = 0;
+let runs = []; // { id, model_key, temperature }
+
+function addRun(modelKey, temperature) {
+  runs.push({ id: runIdCounter++, model_key: modelKey, temperature: temperature });
+  renderRunsList();
+}
+
+function removeRun(id) {
+  runs = runs.filter(r => r.id !== id);
+  renderRunsList();
+}
+
+function renderRunsList() {
+  const list = document.getElementById("runsList");
+  list.innerHTML = "";
+  runs.forEach(run => {
+    const row = document.createElement("div");
+    row.className = "run-row";
+
+    const removeBtn = document.createElement("button");
+    removeBtn.className = "remove-btn";
+    removeBtn.textContent = "✕";
+    removeBtn.onclick = () => removeRun(run.id);
+    row.appendChild(removeBtn);
+
+    const select = document.createElement("select");
+    MODEL_KEYS.forEach(key => {
+      const opt = document.createElement("option");
+      opt.value = key;
+      opt.textContent = MODELS[key].name;
+      if (key === run.model_key) opt.selected = true;
+      select.appendChild(opt);
+    });
+    select.onchange = (e) => { run.model_key = e.target.value; };
+    row.appendChild(select);
+
+    const tempRow = document.createElement("div");
+    tempRow.className = "temp-row";
+    const tempLabel = document.createElement("span");
+    tempLabel.textContent = `temp ${run.temperature.toFixed(1)}`;
+    const tempSlider = document.createElement("input");
+    tempSlider.type = "range";
+    tempSlider.min = "0"; tempSlider.max = "1"; tempSlider.step = "0.1";
+    tempSlider.value = run.temperature;
+    tempSlider.oninput = (e) => {
+      run.temperature = parseFloat(e.target.value);
+      tempLabel.textContent = `temp ${run.temperature.toFixed(1)}`;
+    };
+    tempRow.appendChild(tempLabel);
+    tempRow.appendChild(tempSlider);
+    row.appendChild(tempRow);
+
+    list.appendChild(row);
+  });
+}
+
+// 초기 상태: 세 모델을 기본 temperature 1.0으로 비교하는 구성으로 시작
+addRun("haiku", 1.0);
+addRun("sonnet", 1.0);
+addRun("opus", 1.0);
+
+document.getElementById("addRunBtn").onclick = () => addRun("sonnet", 1.0);
+
+function renderPanels() {
+  const panels = document.getElementById("panels");
+  panels.innerHTML = "";
+  runs.forEach((run, idx) => {
+    const panel = document.createElement("div");
+    panel.className = "panel";
+    panel.id = `panel-${idx}`;
+    const accent = ACCENTS[run.model_key] || "var(--accent-default)";
+    panel.innerHTML = `
+      <div class="panel-head">
+        <div class="panel-title"><span class="dot" style="background:${accent}"></span>${MODELS[run.model_key].name}</div>
+        <div class="panel-badge">temp ${run.temperature.toFixed(1)}</div>
+      </div>
+      <div class="panel-body empty" id="panel-body-${idx}">아직 응답이 없습니다. 질문을 입력하고 "비교 실행"을 눌러보세요.</div>
+      <div class="panel-foot" id="panel-foot-${idx}"></div>
+    `;
+    panels.appendChild(panel);
+  });
+}
+renderPanels();
+
+async function loadStats() {
+  const res = await fetch("/stats");
+  const data = await res.json();
+  const body = document.getElementById("statsBody");
+  body.innerHTML = "";
+  Object.entries(data).forEach(([key, s]) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${s.name}</td>
+      <td>${s.calls}</td>
+      <td>${s.avg_elapsed}s</td>
+      <td>${s.avg_tokens}</td>
+      <td>${s.total_input_tokens}</td>
+      <td>${s.total_output_tokens}</td>
+      <td>$${s.total_cost_usd}</td>
+    `;
+    body.appendChild(tr);
+  });
+}
+loadStats();
+
+async function sendCompare() {
+  const message = document.getElementById("messageInput").value.trim();
+  if (!message) return;
+  if (runs.length === 0) { alert("비교할 항목을 최소 1개 이상 추가해주세요."); return; }
+
+  const sendBtn = document.getElementById("sendBtn");
+  sendBtn.disabled = true;
+  sendBtn.textContent = "실행 중...";
+
+  renderPanels();
+  runs.forEach((_, idx) => {
+    document.getElementById(`panel-body-${idx}`).classList.remove("empty");
+    document.getElementById(`panel-body-${idx}`).textContent = "";
+    const cursor = document.createElement("span");
+    cursor.className = "cursor";
+    document.getElementById(`panel-body-${idx}`).appendChild(cursor);
+  });
+
+  const payload = {
+    message,
+    session_id: sessionId,
+    runs: runs.map(r => ({ model_key: r.model_key, temperature: r.temperature, max_tokens: 1024 })),
+  };
+
+  const res = await fetch("/compare", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+
+    // SSE는 "data: ...\n\n" 단위로 이벤트가 구분됨
+    const parts = buffer.split("\n\n");
+    buffer = parts.pop(); // 마지막 조각은 아직 완전하지 않을 수 있으니 버퍼에 남겨둠
+
+    for (const part of parts) {
+      if (!part.startsWith("data: ")) continue;
+      const item = JSON.parse(part.slice(6));
+
+      if (item.all_done) continue;
+
+      const idx = item.run;
+      const bodyEl = document.getElementById(`panel-body-${idx}`);
+      const footEl = document.getElementById(`panel-foot-${idx}`);
+
+      if (item.event === "run_done") {
+        // 커서 제거
+        const cursor = bodyEl.querySelector(".cursor");
+        if (cursor) cursor.remove();
+
+        if (item.error) {
+          footEl.innerHTML = `<span class="err">에러: ${item.error}</span>`;
+        } else {
+          footEl.innerHTML = `
+            <span>${item.elapsed}s</span>
+            <span>in ${item.input_tokens} / out ${item.output_tokens}</span>
+            <span>$${item.cost}</span>
+          `;
+        }
+      } else if (item.text) {
+        // 커서 앞에 텍스트를 이어붙임
+        const cursor = bodyEl.querySelector(".cursor");
+        const textNode = document.createTextNode(item.text);
+        if (cursor) bodyEl.insertBefore(textNode, cursor);
+        else bodyEl.appendChild(textNode);
+        bodyEl.scrollTop = bodyEl.scrollHeight;
+      }
+    }
+  }
+
+  sendBtn.disabled = false;
+  sendBtn.textContent = "비교 실행";
+  loadStats(); // 모든 run이 끝난 뒤 통계 갱신
+}
+
+document.getElementById("sendBtn").onclick = sendCompare;
+
+document.getElementById("resetBtn").onclick = async () => {
+  await fetch("/reset", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ session_id: sessionId, runs: runs.map(r => ({ model_key: r.model_key, temperature: r.temperature })) }),
+  });
+  renderPanels();
+};
+</script>
+</body>
+</html>

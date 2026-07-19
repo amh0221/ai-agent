@@ -1,0 +1,245 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background: #fafafa;
+    position: relative;
+    overflow: hidden;
+}
+
+body::before {
+    content: '';
+    position: fixed;
+    inset: -50%;
+    background: 
+        radial-gradient(ellipse at 20% 30%, #fbc2eb55 0%, transparent 50%),
+        radial-gradient(ellipse at 80% 20%, #a6c1ee55 0%, transparent 50%),
+        radial-gradient(ellipse at 40% 80%, #d4fc7955 0%, transparent 50%),
+        radial-gradient(ellipse at 70% 70%, #fddb9255 0%, transparent 50%);
+    filter: blur(60px);
+    animation: aurora 20s ease infinite;
+    z-index: -1;
+}
+
+@keyframes aurora {
+    0%, 100% { transform: rotate(0deg) scale(1); }
+    33% { transform: rotate(120deg) scale(1.3); }
+    66% { transform: rotate(240deg) scale(1.1); }
+}
+
+.container {
+    max-width: 1080px;
+    margin: 2rem auto;
+    padding: 0 1rem;
+}
+
+header {
+    text-align: center;
+    margin-bottom: 1.5rem;
+}
+
+header h1 {
+    font-size: 1.5rem;
+}
+
+.subtitle {
+    color: #888;
+    font-size: 0.9rem;
+    margin-top: 0.25rem;
+}
+
+/* 페르소나 선택 카드 */
+.persona-selector {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+}
+
+.persona-btn {
+    flex: 1;
+    padding: 0.75rem;
+    border: 2px solid #ddd;
+    border-radius: 8px;
+    background: #fff;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.2s;
+}
+
+.persona-btn:hover {
+    border-color: #999;
+}
+
+.persona-btn.active {
+    border-color: #4a90d9;
+    background: #e8f0fe;
+}
+
+.persona-btn strong {
+    display: block;
+    font-size: 0.95rem;
+    margin-bottom: 0.25rem;
+}
+
+.persona-btn span {
+    font-size: 0.8rem;
+    color: #888;
+}
+
+/* 대화 표시 영역 */
+.chat-area {
+    background: #fff;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    height: 540px;
+    overflow-y: auto;
+    padding: 1rem;
+    margin-bottom: 0.75rem;
+}
+
+.system-msg {
+    text-align: center;
+    color: #999;
+    font-size: 0.85rem;
+    padding: 1rem;
+}
+
+.message {
+    margin-bottom: 0.75rem;
+    line-height: 1.5;
+}
+
+.message .role {
+    display: inline-block;
+    font-weight: 700;
+    font-size: 0.8rem;
+    padding: 0.1rem 0.4rem;
+    border-radius: 4px;
+    margin-right: 0.4rem;
+    vertical-align: top;
+}
+
+.message.user .role {
+    background: #4a90d9;
+    color: #fff;
+}
+
+.message.assistant .role {
+    background: #e8e8e8;
+    color: #555;
+}
+
+.message .text {
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+/* 메시지 입력 영역 */
+.input-area {
+    display: flex;
+    gap: 0.5rem;
+}
+
+#user-input {
+    flex: 1;
+    padding: 0.6rem 0.8rem;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    font-size: 0.95rem;
+    outline: none;
+}
+
+#user-input:focus {
+    border-color: #4a90d9;
+}
+
+#send-btn, #reset-btn {
+    padding: 0.6rem 1rem;
+    border: none;
+    border-radius: 6px;
+    font-size: 0.9rem;
+    cursor: pointer;
+}
+
+#send-btn {
+    background: #4a90d9;
+    color: #fff;
+}
+
+#send-btn:hover:not(:disabled) {
+    background: #3a7bc8;
+}
+
+#reset-btn {
+    background: #e8e8e8;
+    color: #555;
+}
+
+#reset-btn:hover:not(:disabled) {
+    background: #d5d5d5;
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* 토큰 사용량 표시 */
+.token-info {
+    text-align: right;
+    font-size: 0.8rem;
+    color: #999;
+    margin-top: 0.5rem;
+    min-height: 1.2em;
+}
+
+/* 다운로드 버튼 영역 */
+.download-area {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    margin-top: 15px;
+}
+
+/* 다운로드 버튼 */
+.download-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    padding: 10px 20px;
+
+    border: none;
+    border-radius: 30px;
+
+    font-size: 15px;
+    font-weight: bold;
+
+    color: white;
+    cursor: pointer;
+
+    transition: all 0.25s ease;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+}
+
+.download-btn:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+}
+
+/* TXT 버튼 */
+.txt-btn {
+    background: linear-gradient(135deg, #4a90d9, #5ba8ff);
+}
+
+/* JSON 버튼 */
+.json-btn {
+    background: linear-gradient(135deg, #38b000, #70e000);
+}
+
+.download-btn:active {
+    transform: scale(0.97);
+}
